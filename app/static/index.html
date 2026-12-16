@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-sport="ufc">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QuickSport11 Studio</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <!-- Ambient Liquid Mesh Orbs -->
+  <div class="ambient" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <header class="topbar glass">
+    <div class="brand">
+      <div class="badge-11">11</div>
+      <div>
+        <h1>QuickSport11 Studio</h1>
+        <p class="muted">YouTube Podcast → Viral 9:16 Shorts</p>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span class="glass-chip" id="pill-broll">B-roll: …</span>
+      <span class="glass-chip" id="pill-music">Music: …</span>
+      <button type="button" class="btn glass-btn" id="btn-open-settings">⚙ Settings</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO LIQUID GLASS STUDIO CARD -->
+    <section class="hero-card glass">
+      <div class="hero-top">
+        <div class="sport-switch" role="tablist" aria-label="Select sport">
+          <button type="button" class="sport-btn active" data-sport="ufc">
+            <span class="sport-icon">🥊</span>
+            <span>
+              <strong>UFC / MMA</strong>
+              <small id="sub-ufc">Scanning B-roll…</small>
+            </span>
+          </button>
+          <button type="button" class="sport-btn" data-sport="football">
+            <span class="sport-icon">⚽</span>
+            <span>
+              <strong>Football</strong>
+              <small id="sub-football">Scanning B-roll…</small>
+            </span>
+          </button>
+        </div>
+
+        <select id="history-select" class="glass-select history-select" title="Load a previously analyzed video">
+          <option value="">Recent Videos…</option>
+        </select>
+      </div>
+
+      <div class="url-wrap">
+        <input id="yt-url" type="url" class="url-input"
+               placeholder="Paste a YouTube podcast URL here…" />
+      </div>
+
+      <div class="cta-row">
+        <div class="cta-main">
+          <button id="btn-autopilot" class="btn primary lg">⚡ Generate Shorts</button>
+          <div class="count-pills" title="Number of Shorts to auto-generate">
+            <button type="button" class="pill-btn active" data-count="1">1 Clip</button>
+            <button type="button" class="pill-btn" data-count="2">2 Clips</button>
+            <button type="button" class="pill-btn" data-count="3">3 Clips</button>
+          </div>
+        </div>
+
+        <button id="btn-analyze" class="btn glass-btn lg">🔍 Find Clips to Review</button>
+      </div>
+
+      <div class="quick-summary">
+        Auto-pipeline: Viral Hook AI · Complete-Sentence Cut · Smart 9:16 Face Crop · Crisp Sharpness · B-roll · Style A Captions · Logo 11 · Random Music
+      </div>
+
+      <!-- LIVE PROGRESS -->
+      <div id="live-progress" class="progress-box hidden">
+        <div class="progress-text">
+          <strong id="live-msg">Working…</strong>
+          <span id="live-pct">0%</span>
+        </div>
+        <div class="bar"><div id="live-fill" class="fill"></div></div>
+      </div>
+    </section>
+
+    <!-- MANUAL CANDIDATES PICKER -->
+    <section class="card glass hidden" id="sec-candidates">
+      <div class="sec-head">
+        <div class="video-meta" id="video-meta"></div>
+        <div class="cand-actions">
+          <button type="button" class="btn glass-btn sm" id="btn-toggle-cands">Collapse</button>
+          <button type="button" class="btn glass-btn sm" id="btn-select-top">Select Top 3</button>
+          <button type="button" class="btn primary sm" id="btn-render-selected" disabled>Render Selected (0)</button>
+        </div>
+      </div>
+      <div id="candidates-list" class="candidates-grid"></div>
+    </section>
+
+    <!-- OUTPUTS & QUEUE -->
+    <section class="card glass" id="sec-outputs">
+      <div class="sec-head">
+        <h2>Rendered Shorts</h2>
+        <button type="button" class="btn glass-btn sm" id="btn-refresh-outputs">↻ Refresh</button>
+      </div>
+      <div id="jobs-list" class="jobs-list"></div>
+      <div id="outputs-grid" class="outputs-grid"></div>
+    </section>
+  </main>
+
+  <!-- LIQUID GLASS SETTINGS DRAWER -->
+  <div id="drawer-backdrop" class="backdrop hidden"></div>
+  <aside id="settings-drawer" class="drawer glass hidden" aria-label="Studio Settings">
+    <div class="drawer-head">
+      <h2>⚙ Studio Settings</h2>
+      <button type="button" class="btn glass-btn sm" id="btn-close-settings">Done</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="setting-group">
+        <h3>🔑 API &amp; YouTube Auth</h3>
+        <label class="field-sm">
+          <span>Google Gemini API Key <small id="api-key-status" class="status-note"></small></span>
+          <div class="input-row">
+            <input id="gemini-api-key" type="password" autocomplete="off" placeholder="Paste Gemini API key…" />
+            <button type="button" class="btn glass-btn sm" id="btn-toggle-key" title="Show / Hide">👁</button>
+            <button type="button" class="btn primary sm" id="btn-save-key">Save</button>
+          </div>
+        </label>
+
+        <label class="field-sm">
+          <span>YouTube cookies.txt Path <small id="cookies-status" class="status-note"></small></span>
+          <div class="input-row">
+            <input id="cookies-path" type="text" placeholder="cookies.txt (optional)" />
+            <button type="button" class="btn glass-btn sm" id="btn-pick-cookies">Browse</button>
+          </div>
+        </label>
+      </div>
+
+      <div class="setting-group">
+        <h3>🎬 B-roll Library</h3>
+        <label class="check"><input type="checkbox" id="opt-broll-on" checked /> Auto-insert B-roll (matches fighters in transcript)</label>
+        <div class="input-row">
+          <input id="broll-dir" type="text" placeholder="D:\Media\B-roll" />
+          <button type="button" class="btn glass-btn sm" id="btn-pick-broll">Browse</button>
+        </div>
+        <div id="broll-tags-info" class="tags-info muted"></div>
+      </div>
+
+      <div class="setting-group">
+        <h3>🎵 Random Soundtrack</h3>
+        <label class="check"><input type="checkbox" id="opt-music-on" checked /> Pick random track & auto-duck under speech</label>
+        <div class="input-row">
+          <input id="music-dir" type="text" placeholder="D:\Media\Music" />
+          <button type="button" class="btn glass-btn sm" id="btn-pick-music">Browse</button>
+        </div>
+        <label class="inline-row">
+          <span>Music Level (dB)</span>
+          <input id="opt-music-db" type="number" min="-35" max="-5" step="1" value="-17" />
+        </label>
+      </div>
+
+      <div class="setting-group">
+        <h3>✨ Visuals & Captions</h3>
+        <label class="inline-row">
+          <span>Sharpness: <strong id="sharp-val">0.65</strong></span>
+          <input id="opt-sharpen" type="range" min="0" max="1.2" step="0.05" value="0.65" />
+        </label>
+
+        <label class="field-sm">
+          <span>9:16 Framing</span>
+          <select id="opt-layout" class="glass-select">
+            <option value="auto">Auto Face Track (blur fallback)</option>
+            <option value="face">Always Face Track</option>
+            <option value="blur">Always Blurred Background</option>
+          </select>
+        </label>
+
+        <label class="field-sm">
+          <span>Caption Style</span>
+          <select id="opt-caption" class="glass-select">
+            <option value="A">Style A — Bebas ALL CAPS (white/grey reveal)</option>
+            <option value="B">Style B — Minimalist Lowercase</option>
+          </select>
+        </label>
+
+        <label class="field-sm">
+          <span>Watermark Logo 11</span>
+          <select id="opt-wm-pos" class="glass-select">
+            <option value="top-right">Top Right</option>
+            <option value="top-left">Top Left</option>
+            <option value="bottom-right">Bottom Right</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="setting-group">
+        <h3>✂ Pacing & Optional Effects</h3>
+        <div class="inline-row">
+          <span>Target Length (sec)</span>
+          <div class="range-pair">
+            <input id="min-s" type="number" min="10" max="45" value="18" />
+            <span>–</span>
+            <input id="max-s" type="number" min="15" max="50" value="32" />
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="opt-trans-zoom" /> Cut transition zoom (off = clean hard cuts)</label>
+        <label class="check"><input type="checkbox" id="opt-cam-switch" /> Sentence zoom toggle</label>
+        <label class="check"><input type="checkbox" id="opt-punch-zoom" /> Emphasis punch zoom</label>
+        <label class="check"><input type="checkbox" id="opt-shake" /> Intro micro-shake</label>
+        <label class="check"><input type="checkbox" id="opt-force" /> Ignore cache (re-analyze fresh)</label>
+      </div>
+
+      <div class="setting-group">
+        <h3>🧹 Storage Optimization</h3>
+        <div class="inline-row">
+          <span class="muted">Temp raw clips cache: <strong id="cache-mb">0 MB</strong></span>
+          <button type="button" class="btn glass-btn sm" id="btn-clean-cache">Clean Cache</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# ==============================================================================
+# QuickSport11 Studio — Dependencies & Setup Requirements
+# ==============================================================================
+#
+# System prerequisites (install once & add to PATH):
+#   1. Python 3.12          (auto-installed if you use `uv` or double-click `run.bat`)
+#   2. FFmpeg (GPL build)   with libass (`ass` filter) and optional NVIDIA NVENC
+#                           Windows: winget install yt-dlp.FFmpeg
+#   3. Deno (JS runtime)    required by yt-dlp for YouTube extraction
+#                           Windows: winget install DenoLand.Deno
+#   4. Google Gemini API key (free or paid, configure in UI Settings or `.env`)
+#   5. Optional: YouTube `cookies.txt` (Netscape format, configure in UI Settings)
+#   6. Optional: NVIDIA GPU (CUDA 12) for fast Whisper transcription & NVENC encoding
+#
+# Quick start:
+#   Option A (easiest): Double-click `run.bat` (auto-creates `.venv` via `uv` and launches UI)
+#   Option B (uv):      uv sync --python 3.12
+#   Option C (pip):     python -m venv .venv
+#                       .venv\Scripts\pip install -r requirements.txt
+#                       .venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+# ==============================================================================
+
+# Web server & UI
+fastapi>=0.115
+uvicorn>=0.30
+
+# AI viral clip analysis
+google-genai>=1.0
+
+# YouTube transcript & section download
+youtube-transcript-api>=1.0
+yt-dlp[default]
+
+# Speech-to-text (word-level caption alignment)
+faster-whisper>=1.1
+
+# CUDA 12 runtime DLLs for faster-whisper on Windows NVIDIA GPUs
+nvidia-cublas-cu12==12.4.5.8 ; sys_platform == 'win32'
+nvidia-cudnn-cu12==9.1.0.70 ; sys_platform == 'win32'
+
+# Computer vision (face tracking, scene cuts, B-roll compositing)
+opencv-python-headless>=4.9
+numpy>=1.26
+
+# Configuration & environment
+pyyaml>=6
+python-dotenv>=1

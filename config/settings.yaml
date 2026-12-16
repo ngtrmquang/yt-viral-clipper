@@ -1,0 +1,125 @@
+# ============================================================
+#  QuickSport11 Studio – default settings
+#  (secrets live in .env; UI overrides live in config/local.yaml)
+# ============================================================
+
+paths:
+  data_dir: data                                  # cache per YouTube video
+  output_dir: output                              # final .mp4 files, grouped by date
+  models_dir: models                              # whisper + face-detector models
+  fonts_dir: assets/fonts
+  watermark: assets/watermark.png
+  cookies_file: ""                                # optional YouTube cookies.txt path (set in UI Settings)
+  music_dir: ""                                   # local folder of background music (set in UI Settings)
+  broll_dir: ""                                   # root B-roll folder with UFC/ and Football/ subfolders
+
+defaults:
+  sport: ufc                                      # ufc | football
+  autopilot_clips: 1                              # how many clips 1-click mode renders
+
+tools:
+  ffmpeg: ffmpeg
+  ffprobe: ffprobe
+
+gemini:
+  model: gemini-3.5-flash
+  num_candidates: 8
+  temperature: 0.7
+
+clip:
+  min_seconds: 18
+  max_seconds: 32
+  hard_max_seconds: 50
+  download_padding: 5.0                           # seconds fetched BEFORE start
+  download_padding_after: 8.0                     # generous tail buffer so sentences NEVER cut off
+  snap_to_sentences: true
+  max_source_height: 1440
+
+asr:
+  model: medium.en
+  device: auto                                    # auto | cuda | cpu
+  compute_type_cuda: int8_float32                 # GTX 16xx: avoid pure float16
+  compute_type_cpu: int8
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  encoder: auto                                   # auto (NVENC -> libx264 fallback)
+  nvenc_cq: 24                                    # crisp Shorts quality at ~4-6 Mbps (~10-14 MB / 25s)
+  x264_crf: 24
+  target_bitrate: 4500k
+  max_bitrate: 6500k
+  audio_bitrate: 128k
+  sharpen: 0.65                                   # 0.0 = off, 0.5-0.9 = crisp punchy look
+
+reframe:
+  detect_every_n_frames: 3
+  analysis_width: 640
+  scene_cut_threshold: 30.0
+  min_face_presence: 0.35
+  deadzone: 0.06
+  follow_speed: 0.12
+  face_y_target: 0.36
+  two_shot_blur: true
+
+broll:
+  enabled: true
+  intro_lock_s: 2.3                               # keep speaker on screen for the opening hook
+  outro_lock_s: 1.6                               # return to speaker for the closing payoff
+  min_cut_s: 2.0
+  max_cut_s: 3.0
+  min_gap_s: 1.8
+  max_coverage: 0.45
+  target_coverage: 0.32
+  push_zoom: 1.0                                  # clean steady hard cuts (no zoom motion)
+  extensions: [".mp4", ".mov", ".mkv", ".webm"]
+
+effects:
+  transition_zoom: false                          # off: pure clean hard cuts (QuickSport11 style)
+  transition_zoom_amount: 0.10
+  transition_zoom_duration: 0.20
+  camera_switch: false
+  camera_switch_zoom: 1.18
+  camera_switch_min_gap: 2.5
+  punch_zoom: false
+  punch_zoom_amount: 0.07
+  intro_shake: false
+  intro_shake_seconds: 1.0
+  intro_shake_px: 10
+
+captions:
+  style: A                                        # A = Bebas Neue ALL CAPS, word reveal white/grey
+  font_name: Bebas Neue
+  font_file: BebasNeue-Regular.ttf
+  font_size: 118
+  outline: 7
+  shadow: 2
+  spoken_color: "FFFFFF"
+  upcoming_color: "8C8C8C"
+  position_y: 0.74
+  max_words: 5
+  max_chars_per_line: 16
+  pause_split_seconds: 0.45
+  uppercase: true
+  pop: true
+  censor_profanity: true                          # censor bad words in captions (fuck -> f***)
+
+watermark:
+  enabled: true
+  position: top-right
+  width_ratio: 0.10
+  margin_px: 42
+  opacity: 1.0
+
+audio:
+  enabled: true
+  music_volume_db: -17
+  duck_threshold: 0.03
+  duck_ratio: 8
+  duck_attack_ms: 20
+  duck_release_ms: 350
+  fade_in: 0.4
+  fade_out: 1.2
+  loudness_lufs: -14
+  extensions: [".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg"]
