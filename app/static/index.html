@@ -226,6 +226,105 @@
     </div>
   </aside>
 
+  <!-- LIQUID GLASS TRIM MODAL -->
+  <div id="trim-backdrop" class="backdrop hidden"></div>
+  <div id="trim-modal" class="modal glass hidden" role="dialog" aria-modal="true" aria-label="Trim Video">
+    <div class="modal-head">
+      <div>
+        <h2>✂ Trim Short</h2>
+        <p id="trim-filename" class="muted modal-sub"></p>
+      </div>
+      <button type="button" class="btn glass-btn sm" id="btn-close-trim">✕</button>
+    </div>
+
+    <div class="trim-layout">
+      <div class="trim-preview-col">
+        <video id="trim-video" class="trim-video" controls preload="metadata"></video>
+      </div>
+
+      <div class="trim-controls-col">
+        <div class="trim-stats">
+          <div class="trim-stat">
+            <span>Start</span>
+            <strong id="trim-start-lbl">0:00.0</strong>
+          </div>
+          <div class="trim-stat">
+            <span>End</span>
+            <strong id="trim-end-lbl">0:00.0</strong>
+          </div>
+          <div class="trim-stat accent">
+            <span>New Length</span>
+            <strong id="trim-dur-lbl">0.0s</strong>
+          </div>
+        </div>
+
+        <div class="trim-timeline-box">
+          <div id="trim-track" class="trim-track">
+            <div id="trim-dim-left" class="trim-dim left"></div>
+            <div id="trim-dim-right" class="trim-dim right"></div>
+            <div id="trim-range" class="trim-range"></div>
+            <div id="trim-playhead" class="trim-playhead"></div>
+            <div id="trim-handle-start" class="trim-handle start" title="Drag Start"></div>
+            <div id="trim-handle-end" class="trim-handle end" title="Drag End"></div>
+          </div>
+          <div class="trim-ruler">
+            <span>0:00.0</span>
+            <span id="trim-cur-lbl">Playhead: 0:00.0</span>
+            <span id="trim-total-lbl">0:00.0</span>
+          </div>
+        </div>
+
+        <div class="trim-quick-row">
+          <button type="button" class="btn glass-btn sm" id="btn-trim-set-start" title="Shortcut: I">[ Set Start</button>
+          <button type="button" class="btn glass-btn sm" id="btn-trim-set-end" title="Shortcut: O">Set End ]</button>
+          <button type="button" class="btn glass-btn sm" id="btn-trim-preview">▶ Preview Cut</button>
+          <button type="button" class="btn glass-btn sm" id="btn-trim-reset">↺ Reset</button>
+        </div>
+
+        <div class="trim-nudge-grid">
+          <div class="time-box">
+            <span>Start</span>
+            <button type="button" data-trim-adj="s-0.5">-0.5</button>
+            <button type="button" data-trim-adj="s-0.1">-0.1</button>
+            <button type="button" data-trim-adj="s+0.1">+0.1</button>
+            <button type="button" data-trim-adj="s+0.5">+0.5</button>
+          </div>
+          <div class="time-box">
+            <span>End</span>
+            <button type="button" data-trim-adj="e-0.5">-0.5</button>
+            <button type="button" data-trim-adj="e-0.1">-0.1</button>
+            <button type="button" data-trim-adj="e+0.1">+0.1</button>
+            <button type="button" data-trim-adj="e+0.5">+0.5</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label class="check">
+            <input type="checkbox" id="trim-fade" checked />
+            Smooth audio fade-out at end (0.35s)
+          </label>
+          <div class="inline-row">
+            <span>Output</span>
+            <div class="count-pills" id="trim-mode-pills">
+              <button type="button" class="pill-btn active" data-replace="false">Save as copy</button>
+              <button type="button" class="pill-btn" data-replace="true">Overwrite</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="trim-hints muted">Shortcuts: <code>Space</code> Play/Pause · <code>I</code> Set Start · <code>O</code> Set End</div>
+
+        <div class="trim-foot">
+          <span id="trim-status" class="muted"></span>
+          <div class="trim-foot-btns">
+            <button type="button" class="btn glass-btn" id="btn-trim-cancel">Cancel</button>
+            <button type="button" class="btn primary" id="btn-trim-save">✂ Trim &amp; Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="/static/app.js"></script>
 </body>
 </html>

@@ -572,11 +572,13 @@ async function loadOutputs(freshRelPaths = []) {
         ${it.meta_text ? `<pre class="out-meta">${escapeHtml(it.meta_text.trim())}</pre>` : ""}
         <div class="out-btns">
           <a class="btn primary sm" href="${it.url}" download="${escapeAttr(it.name)}">⬇ Download</a>
+          <button type="button" class="btn glass-btn sm btn-trim">✂ Trim</button>
           <button type="button" class="btn glass-btn sm btn-copy">📋 Copy Meta</button>
           <button type="button" class="btn glass-btn sm btn-reveal">📂 Folder</button>
         </div>
       </div>
     `;
+    card.querySelector(".btn-trim").addEventListener("click", () => openTrimModal(it));
     card.querySelector(".btn-copy").addEventListener("click", async () => {
       await navigator.clipboard.writeText(it.meta_text || it.name);
       const b = card.querySelector(".btn-copy");
@@ -591,6 +593,252 @@ async function loadOutputs(freshRelPaths = []) {
 }
 
 $("btn-refresh-outputs").addEventListener("click", () => loadOutputs());
+
+// ---------------------------------------------------------------- trim modal
+const trimState = {
+  item: null,
+  duration: 0,
+  start: 0,
+  end: 0,
+  replace: false,
+  previewing: false,
+  busy: false,
+};
+
+function openTrimModal(item) {
+  trimState.item = item;
+  trimState.duration = 0;
+  trimState.start = 0;
+  trimState.end = 0;
+  trimState.previewing = false;
+  trimState.busy = false;
+
+  $("trim-filename").textContent = `${item.name} (${item.size_mb} MB)`;
+  $("trim-status").textContent = "";
+  $("btn-trim-save").disabled = true;
+  $("btn-trim-save").textContent = "✂ Trim & Save";
+
+  const vid = $("trim-video");
+  vid.pause();
+  vid.src = `${item.url}?t=${Math.floor(item.mtime)}_${Date.now()}`;
+  vid.load();
+
+  $("trim-backdrop").classList.remove("hidden");
+  $("trim-modal").classList.remove("hidden");
+}
+
+function closeTrimModal() {
+  if (trimState.busy) return;
+  const vid = $("trim-video");
+  vid.pause();
+  vid.removeAttribute("src");
+  vid.load();
+  trimState.item = null;
+  trimState.previewing = false;
+  $("trim-backdrop").classList.add("hidden");
+  $("trim-modal").classList.add("hidden");
+}
+
+function updateTrimUI() {
+  const dur = trimState.duration || 0;
+  const s = trimState.start;
+  const e = trimState.end;
+  const len = Math.max(0, e - s);
+
+  $("trim-start-lbl").textContent = fmtTime(s);
+  $("trim-end-lbl").textContent = fmtTime(e);
+  $("trim-dur-lbl").textContent = `${len.toFixed(1)}s`;
+  $("trim-total-lbl").textContent = fmtTime(dur);
+
+  const sPct = dur > 0 ? (s / dur) * 100 : 0;
+  const ePct = dur > 0 ? (e / dur) * 100 : 100;
+  $("trim-dim-left").style.width = `${sPct}%`;
+  $("trim-dim-right").style.width = `${Math.max(0, 100 - ePct)}%`;
+  $("trim-range").style.left = `${sPct}%`;
+  $("trim-range").style.width = `${Math.max(0, ePct - sPct)}%`;
+  $("trim-handle-start").style.left = `${sPct}%`;
+  $("trim-handle-end").style.left = `${ePct}%`;
+
+  const vid = $("trim-video");
+  const cur = vid.currentTime || 0;
+  const cPct = dur > 0 ? Math.min(100, Math.max(0, (cur / dur) * 100)) : 0;
+  $("trim-playhead").style.left = `${cPct}%`;
+  $("trim-cur-lbl").textContent = `Playhead: ${fmtTime(cur)}`;
+
+  $("btn-trim-save").disabled = trimState.busy || dur <= 0 || len < 0.5;
+}
+
+function setTrimBounds(newStart, newEnd, seekTo = null) {
+  const dur = trimState.duration;
+  if (dur <= 0) return;
+  let s = Math.max(0, Math.min(dur - 0.5, Number(newStart) || 0));
+  let e = Math.max(0.5, Math.min(dur, Number(newEnd) || dur));
+  if (e - s < 0.5) {
+    if (seekTo === "start") s = Math.max(0, e - 0.5);
+    else e = Math.min(dur, s + 0.5);
+  }
+  trimState.start = +s.toFixed(2);
+  trimState.end = +e.toFixed(2);
+  const vid = $("trim-video");
+  if (seekTo === "start") vid.currentTime = trimState.start;
+  else if (seekTo === "end") vid.currentTime = trimState.end;
+  updateTrimUI();
+}
+
+$("trim-video").addEventListener("loadedmetadata", () => {
+  const vid = $("trim-video");
+  trimState.duration = vid.duration || 0;
+  trimState.start = 0;
+  trimState.end = +trimState.duration.toFixed(2);
+  updateTrimUI();
+});
+
+$("trim-video").addEventListener("timeupdate", () => {
+  const vid = $("trim-video");
+  if (trimState.previewing && vid.currentTime >= trimState.end - 0.03) {
+    vid.pause();
+    vid.currentTime = trimState.end;
+    trimState.previewing = false;
+    $("btn-trim-preview").textContent = "▶ Preview Cut";
+  }
+  updateTrimUI();
+});
+
+$("trim-video").addEventListener("pause", () => {
+  if (trimState.previewing) {
+    trimState.previewing = false;
+    $("btn-trim-preview").textContent = "▶ Preview Cut";
+  }
+});
+
+function bindTrimHandle(handleEl, which) {
+  handleEl.addEventListener("pointerdown", (ev) => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    handleEl.setPointerCapture(ev.pointerId);
+    const track = $("trim-track");
+    const onMove = (m) => {
+      const rect = track.getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (m.clientX - rect.left) / rect.width));
+      const t = frac * trimState.duration;
+      if (which === "start") setTrimBounds(t, trimState.end, "start");
+      else setTrimBounds(trimState.start, t, "end");
+    };
+    const onUp = () => {
+      handleEl.removeEventListener("pointermove", onMove);
+      handleEl.removeEventListener("pointerup", onUp);
+      handleEl.removeEventListener("pointercancel", onUp);
+    };
+    handleEl.addEventListener("pointermove", onMove);
+    handleEl.addEventListener("pointerup", onUp);
+    handleEl.addEventListener("pointercancel", onUp);
+  });
+}
+bindTrimHandle($("trim-handle-start"), "start");
+bindTrimHandle($("trim-handle-end"), "end");
+
+$("trim-track").addEventListener("pointerdown", (ev) => {
+  if (ev.target.classList.contains("trim-handle") || trimState.duration <= 0) return;
+  const rect = $("trim-track").getBoundingClientRect();
+  const frac = Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width));
+  $("trim-video").currentTime = frac * trimState.duration;
+  updateTrimUI();
+});
+
+$("btn-trim-set-start").addEventListener("click", () => {
+  const t = $("trim-video").currentTime;
+  setTrimBounds(t, Math.max(trimState.end, t + 0.5));
+});
+$("btn-trim-set-end").addEventListener("click", () => {
+  const t = $("trim-video").currentTime;
+  setTrimBounds(Math.min(trimState.start, t - 0.5), t);
+});
+$("btn-trim-reset").addEventListener("click", () => {
+  setTrimBounds(0, trimState.duration, "start");
+});
+$("btn-trim-preview").addEventListener("click", () => {
+  const vid = $("trim-video");
+  if (trimState.previewing) {
+    vid.pause();
+    trimState.previewing = false;
+    $("btn-trim-preview").textContent = "▶ Preview Cut";
+    return;
+  }
+  trimState.previewing = true;
+  $("btn-trim-preview").textContent = "⏸ Stop Preview";
+  vid.currentTime = trimState.start;
+  vid.play().catch(() => {});
+});
+
+document.querySelectorAll("[data-trim-adj]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const spec = btn.dataset.trimAdj;
+    const target = spec[0];
+    const delta = parseFloat(spec.slice(1));
+    if (target === "s") setTrimBounds(trimState.start + delta, trimState.end, "start");
+    else setTrimBounds(trimState.start, trimState.end + delta, "end");
+  });
+});
+
+document.querySelectorAll("#trim-mode-pills .pill-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    trimState.replace = btn.dataset.replace === "true";
+    document.querySelectorAll("#trim-mode-pills .pill-btn").forEach((b) => b.classList.toggle("active", b === btn));
+  });
+});
+
+$("btn-close-trim").addEventListener("click", closeTrimModal);
+$("btn-trim-cancel").addEventListener("click", closeTrimModal);
+$("trim-backdrop").addEventListener("click", closeTrimModal);
+
+document.addEventListener("keydown", (ev) => {
+  if ($("trim-modal").classList.contains("hidden")) return;
+  if (ev.target && ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName)) return;
+  if (ev.key === "Escape") {
+    closeTrimModal();
+  } else if (ev.code === "Space") {
+    ev.preventDefault();
+    const vid = $("trim-video");
+    if (vid.paused) vid.play().catch(() => {});
+    else vid.pause();
+  } else if (ev.key === "i" || ev.key === "I") {
+    ev.preventDefault();
+    $("btn-trim-set-start").click();
+  } else if (ev.key === "o" || ev.key === "O") {
+    ev.preventDefault();
+    $("btn-trim-set-end").click();
+  }
+});
+
+$("btn-trim-save").addEventListener("click", async () => {
+  if (!trimState.item || trimState.busy) return;
+  trimState.busy = true;
+  $("btn-trim-save").disabled = true;
+  $("btn-trim-save").textContent = "⏳ Trimming…";
+  $("trim-status").textContent = "Encoding trimmed clip…";
+
+  try {
+    const res = await api("/api/trim", {
+      method: "POST",
+      body: JSON.stringify({
+        rel_path: trimState.item.rel_path,
+        start: trimState.start,
+        end: trimState.end,
+        replace: trimState.replace,
+        fade_out_s: $("trim-fade").checked ? 0.35 : 0.0,
+      }),
+    });
+    trimState.busy = false;
+    closeTrimModal();
+    await loadOutputs([res.output_rel]);
+    $("sec-outputs").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    trimState.busy = false;
+    $("btn-trim-save").disabled = false;
+    $("btn-trim-save").textContent = "✂ Trim & Save";
+    $("trim-status").textContent = e.message;
+  }
+});
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

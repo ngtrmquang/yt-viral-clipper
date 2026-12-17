@@ -328,3 +328,101 @@ body {
 .check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; user-select: none; color: #e2e8f0; }
 input[type="range"] { width: 150px; accent-color: var(--accent-1); }
 .tags-info { font-size: 11.5px; line-height: 1.5; }
+
+/* TRIM MODAL */
+.modal {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(880px, calc(100vw - 28px)); max-height: calc(100vh - 28px);
+  background: var(--glass-bg-strong);
+  border-radius: 24px; z-index: 60;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 15px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+}
+.modal-head h2 { margin: 0; font-size: 16px; }
+.modal-sub { margin: 2px 0 0; font-size: 12px; word-break: break-all; }
+
+.trim-layout {
+  display: grid; grid-template-columns: 270px 1fr; gap: 20px;
+  padding: 18px 20px 20px; overflow-y: auto; align-items: start;
+}
+.trim-preview-col { display: flex; justify-content: center; }
+.trim-video {
+  width: 100%; max-height: 470px; aspect-ratio: 9 / 16;
+  background: #000; border-radius: 16px; object-fit: contain;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.trim-controls-col { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+
+.trim-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.trim-stat {
+  background: rgba(0, 0, 0, 0.34); border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 2px;
+}
+.trim-stat span { font-size: 11px; color: var(--muted); }
+.trim-stat strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+.trim-stat.accent { border-color: rgba(255, 255, 255, 0.24); background: rgba(255, 255, 255, 0.08); }
+.trim-stat.accent strong { color: var(--ok); }
+
+.trim-timeline-box {
+  background: rgba(0, 0, 0, 0.36); border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 9px;
+}
+.trim-track {
+  position: relative; height: 38px; border-radius: 10px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); user-select: none; touch-action: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.trim-dim {
+  position: absolute; top: 0; bottom: 0; background: rgba(4, 6, 12, 0.62);
+  pointer-events: none;
+}
+.trim-dim.left { left: 0; border-radius: 9px 0 0 9px; }
+.trim-dim.right { right: 0; border-radius: 0 9px 9px 0; }
+.trim-range {
+  position: absolute; top: 0; bottom: 0;
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+  opacity: 0.38; border-top: 2px solid var(--accent-1); border-bottom: 2px solid var(--accent-2);
+  pointer-events: none;
+}
+.trim-playhead {
+  position: absolute; top: -3px; bottom: -3px; width: 2px;
+  background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+  pointer-events: none; transform: translateX(-1px);
+}
+.trim-handle {
+  position: absolute; top: -4px; bottom: -4px; width: 14px;
+  transform: translateX(-50%); border-radius: 7px; cursor: ew-resize;
+  background: #fff; border: 2px solid var(--accent-1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  display: flex; align-items: center; justify-content: center;
+}
+.trim-handle::after {
+  content: ""; width: 2px; height: 14px; border-radius: 2px; background: var(--accent-1);
+}
+.trim-handle.end { border-color: var(--accent-2); }
+.trim-handle.end::after { background: var(--accent-2); }
+.trim-ruler {
+  display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trim-quick-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.trim-nudge-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+.trim-hints { font-size: 11.5px; }
+.trim-hints code {
+  background: rgba(255, 255, 255, 0.1); padding: 1px 6px; border-radius: 6px;
+  color: #f8fafc; font-family: inherit; font-weight: 600;
+}
+.trim-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 4px; flex-wrap: wrap;
+}
+.trim-foot-btns { display: flex; gap: 8px; margin-left: auto; }
+
+@media (max-width: 720px) {
+  .trim-layout { grid-template-columns: 1fr; }
+  .trim-video { max-height: 340px; }
+}

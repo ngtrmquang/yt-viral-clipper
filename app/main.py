@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from pipeline import analyzer, audio, broll, render, transcript
+from pipeline import analyzer, audio, broll, render, transcript, trim
 from pipeline.config import (
     ROOT,
     cookies_status,
@@ -104,6 +104,14 @@ class RevealReq(BaseModel):
     rel_path: str
 
 
+class TrimReq(BaseModel):
+    rel_path: str
+    start: float
+    end: float
+    replace: bool = False
+    fade_out_s: float = 0.35
+
+
 def _persist_ui_paths(music_dir: str, broll_dir: str, sport: str) -> None:
     patch: dict[str, Any] = {"defaults": {"sport": sport}}
     paths_patch: dict[str, str] = {}
@@ -128,7 +136,12 @@ def _raw_cache_mb() -> float:
 # ---------------------------------------------------------------- pages & config
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
-    return HTMLResponse((STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    css_v = int((STATIC_DIR / "app.css").stat().st_mtime)
+    js_v = int((STATIC_DIR / "app.js").stat().st_mtime)
+    html = html.replace('href="/static/app.css"', f'href="/static/app.css?v={css_v}"')
+    html = html.replace('src="/static/app.js"', f'src="/static/app.js?v={js_v}"')
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/config")
@@ -490,8 +503,28 @@ def serve_media(file_path: str) -> FileResponse:
 def api_reveal(req: RevealReq) -> dict:
     target = (ROOT / req.rel_path).resolve()
     out_root = get_settings().path("output_dir").resolve()
-    if not str(target).startswith(str(out_root)) or not target.exists():
+    if not target.is_relative_to(out_root) or not target.exists():
         raise HTTPException(404, "File not found")
     if os.name == "nt":
         subprocess.Popen(["explorer", "/select,", str(target)])
     return {"ok": True}
+
+
+@app.post("/api/trim")
+def api_trim(req: TrimReq) -> dict[str, Any]:
+    target = (ROOT / req.rel_path).resolve()
+    out_root = get_settings().path("output_dir").resolve()
+    if not target.is_relative_to(out_root) or not target.is_file() or target.suffix.lower() != ".mp4":
+        raise HTTPException(404, "Video file not found")
+    try:
+        return trim.trim_video(
+            target,
+            req.start,
+            req.end,
+            replace=req.replace,
+            fade_out_s=req.fade_out_s,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(500, f"Trim failed: {e}") from e
